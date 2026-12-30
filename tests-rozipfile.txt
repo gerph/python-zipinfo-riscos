@@ -63,6 +63,8 @@ Args: testdata/srcdata/nofiletype fromfile
 
 Test: Non-existant
 Args: testdata/srcdata/nonexistant nonexistant
+-Creates:
+Absent: testdata/create-$ARG2.zip
 RC: 1
 
 Test: Cannot create

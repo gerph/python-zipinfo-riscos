@@ -74,6 +74,31 @@ class TestCommandLine(unittest.TestCase):
         self.assertEqual((rc != 0, unchanged), (True, True))
         self.assertIn(b'error:', stderr.lower())
 
+    def test_failed_create_preserves_archive(self):
+        with open(os.path.join(self.directory, 'newfile'), 'wb') as fh:
+            fh.write(b'new content')
+        rc, _, stderr = self.run_cli('--create', self.archive, 'newfile', 'missing')
+        self.assertEqual(rc, 1)
+        self.assertIn(b'Cannot add', stderr)
+        with open(self.archive, 'rb') as fh:
+            self.assertEqual(fh.read(), self.original)
+        self.assertEqual(sorted(os.listdir(self.directory)), ['archive.zip', 'newfile'])
+
+    def test_failed_create_leaves_no_archive(self):
+        rc, _, stderr = self.run_cli('--create', 'new.zip', 'missing')
+        self.assertEqual(rc, 1)
+        self.assertIn(b'Cannot add', stderr)
+        self.assertEqual(os.listdir(self.directory), ['archive.zip'])
+
+    def test_create_inside_input_directory(self):
+        os.mkdir(os.path.join(self.directory, 'files'))
+        archive = os.path.join(self.directory, 'files', 'out.zip')
+        os.rename(self.archive, archive)
+        rc, _, stderr = self.run_cli('--create', archive, 'files')
+        self.assertEqual(rc, 0, stderr)
+        with zipfile.ZipFile(archive, 'r') as zh:
+            self.assertEqual(zh.namelist(), ['files/'])
+
     def test_create_with_content(self):
         with open(os.path.join(self.directory, 'newfile'), 'wb') as fh:
             fh.write(b'new content')
