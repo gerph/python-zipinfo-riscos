@@ -31,6 +31,7 @@ tests: setup artifacts
 	${IN_VENV} ${PYTHON} rozipinfo_test.py -v
 
 inttests: artifacts
+	${PYTHON} rozipfile_test.py -v
 	./test.pl --show-command ${OUTPUT_FORMAT} --junitxml artifacts/inttest-${PYTHON}.xml "${PYTHON}" .
 
 coverage: setup

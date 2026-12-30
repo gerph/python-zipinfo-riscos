@@ -11,7 +11,7 @@ from the filenames encoded in NFS encoding format.
 
 Command line tool allows:
 
-    * `--create <archive> <filename>*`
+    * `--create <archive> <filename> [<filename> ...]`
       Creation of a RISC OS Zip archive from a collection of unix files.
     * `--extract <archive> <filenames>*`
       Extraction of files from a RISC OS Zip archive to unix files (with NFS extensions).
@@ -468,13 +468,14 @@ def main():
                         help="Default filetype to use for files without type")
     parser.add_argument('-C', '--chdir', default='.',
                         help="Base directory for the reading or writing files")
-    parser.add_argument('-c', '--create', action='store_true',
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('-c', '--create', action='store_true',
                         help="Create a RISC OS zip archive, from files with NFS encoding")
-    parser.add_argument('-e', '--extract', action='store_true',
+    mode.add_argument('-e', '--extract', action='store_true',
                         help="Extract files from a RISC OS zip archive, to files with NFS encoding")
-    parser.add_argument('-l', '--list', action='store_true',
+    mode.add_argument('-l', '--list', action='store_true',
                         help="List the contents of a RISC OS zip archive")
-    parser.add_argument('-t', '--settypes', action='store_true',
+    mode.add_argument('-t', '--settypes', action='store_true',
                         help="Output *SetType commands to restore filetypes on an incorrectly extracted file")
     parser.add_argument('zipfile',
                         help="Zip archive to create")
@@ -482,6 +483,8 @@ def main():
                         help="Files/directories to add to the archive")
 
     options = parser.parse_args()
+    if options.create and not options.content:
+        parser.error("--create requires at least one file or directory")
 
     zip_filename = os.path.abspath(options.zipfile)
 
