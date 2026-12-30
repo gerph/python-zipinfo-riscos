@@ -3,6 +3,7 @@
 Tests for the rozipfile command line, using disposable archives.
 """
 
+import io
 import os
 import shutil
 import subprocess
@@ -10,6 +11,8 @@ import sys
 import tempfile
 import unittest
 import zipfile
+
+import rozipfile
 
 
 class TestCommandLine(unittest.TestCase):
@@ -99,6 +102,21 @@ class TestCommandLine(unittest.TestCase):
         with zipfile.ZipFile(archive, 'r') as zh:
             self.assertEqual(zh.namelist(), ['files/'])
 
+    @unittest.skipIf(sys.version_info.major == 2, "The Python 2 zipfile module cannot write to a pipe")
+    def test_create_to_pipe(self):
+        with open(os.path.join(self.directory, 'newfile'), 'wb') as fh:
+            fh.write(b'new content')
+        rc, stdout, stderr = self.run_cli('--create', '/dev/stdout', 'newfile')
+        self.assertEqual(rc, 0, stderr)
+        with zipfile.ZipFile(io.BytesIO(stdout), 'r') as zh:
+            self.assertEqual(zh.read(zh.namelist()[0]), b'new content')
+
+    def test_create_over_directory(self):
+        os.mkdir(os.path.join(self.directory, 'files'))
+        rc, _, stderr = self.run_cli('--create', 'files', self.archive)
+        self.assertEqual(rc, 1)
+        self.assertIn(b'Cannot overwrite', stderr)
+
     def test_create_with_content(self):
         with open(os.path.join(self.directory, 'newfile'), 'wb') as fh:
             fh.write(b'new content')
@@ -129,6 +147,21 @@ class TestCommandLine(unittest.TestCase):
             self.assertEqual(fh.read(), b'hello\n')
         self.assertFalse(os.path.exists(os.path.join(self.directory, 'up.txt,fff')))
 
+    def test_extract_refuses_to_follow_link_out_of_destination(self):
+        archive = os.path.join(self.directory, 'link.zip')
+        with zipfile.ZipFile(archive, 'w') as zh:
+            zh.writestr('link/payload', b'escaped')
+        outside = os.path.join(self.directory, 'outside')
+        destination = os.path.join(self.directory, 'out')
+        os.mkdir(outside)
+        os.mkdir(destination)
+        os.symlink(outside, os.path.join(destination, 'link'))
+        rc, _, stderr = self.run_cli('--extract', '--chdir', destination, archive)
+        self.assertEqual(rc, 1)
+        self.assertIn(b'Failed: Zip error: Refusing to extract', stderr)
+        self.assertNotIn(b'Traceback', stderr)
+        self.assertEqual(os.listdir(outside), [])
+
     def test_extract_as_single_mode(self):
         destination = os.path.join(self.directory, 'extracted')
         rc, _, stderr = self.run_cli('--extract', '--chdir', destination, self.archive)
@@ -148,6 +181,28 @@ class TestCommandLine(unittest.TestCase):
         self.assertIn(b'No action specified', stderr)
         with open(self.archive, 'rb') as fh:
             self.assertEqual(fh.read(), self.original)
+
+
+class TestInsideDirectory(unittest.TestCase):
+    """
+    The check that a file to be extracted is inside the destination.
+    """
+
+    def test_inside(self):
+        for filename, directory in (('/dir/file', '/dir'),
+                                    ('/dir/sub/file', '/dir'),
+                                    ('/dir', '/dir'),
+                                    ('/file', '/'),
+                                    ('/', '/'),
+                                    ('file', '.')):
+            self.assertTrue(rozipfile.is_inside_directory(filename, directory), (filename, directory))
+
+    def test_outside(self):
+        for filename, directory in (('/file', '/dir'),
+                                    ('/directory/file', '/dir'),
+                                    ('/dir/../file', '/dir'),
+                                    ('../file', '.')):
+            self.assertFalse(rozipfile.is_inside_directory(filename, directory), (filename, directory))
 
 
 if __name__ == '__main__':
