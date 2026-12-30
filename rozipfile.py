@@ -22,7 +22,9 @@ Command line tool allows:
 import argparse
 import os
 import re
+import shutil
 import sys
+import tempfile
 import zipfile
 
 import rozipinfo
@@ -128,6 +130,7 @@ class RISCOSZipFile(object):
 
         self.base_dir = os.path.abspath(base_dir)
         self._fileslist = None
+        self._excluded_paths = ()
         self._namesdict = None
 
     def close(self):
@@ -184,6 +187,8 @@ class RISCOSZipFile(object):
         # Having written this directory, we now need to write each of the objects within it.
         for name in sorted(os.listdir(filename)):
             new_filename = os.path.join(filename, name)
+            if self._excluded_paths and os.path.realpath(new_filename) in self._excluded_paths:
+                continue
             self.add_to_zipfile(new_filename, verbose=verbose, compresslevel=compresslevel)
 
     def add_to_zipfile(self, filename, verbose=False, compresslevel=None):
@@ -493,14 +498,36 @@ def main():
 
     try:
         if options.create:
-            with RISCOSZipFile(zip_filename, 'w', compression=compression,
-                               base_dir=options.chdir, default_filetype=options.default_filetype) as rzh:
+            destination = os.path.realpath(zip_filename)
+            if os.path.exists(destination):
+                if not os.path.isfile(destination) or not os.access(destination, os.W_OK):
+                    raise RISCOSZipFileError("Cannot overwrite '{}'".format(zip_filename))
 
-                options.chdir = os.path.abspath(options.chdir)
-                for filename in options.content:
-                    rzh.add_to_zipfile(filename,
-                                       verbose=options.verbose,
-                                       compresslevel=options.compression)
+            try:
+                staging = tempfile.mkdtemp(dir=os.path.dirname(destination))
+            except OSError as exc:
+                # Report the requested archive, not a random temporary name.
+                exc.filename = zip_filename
+                raise
+            try:
+                temporary = os.path.join(staging, 'archive.zip')
+                with RISCOSZipFile(temporary, 'w', compression=compression,
+                                   base_dir=options.chdir, default_filetype=options.default_filetype) as rzh:
+
+                    # The output directory may itself be part of the input.
+                    rzh._excluded_paths = (destination, staging)
+                    for filename in options.content:
+                        rzh.add_to_zipfile(filename,
+                                           verbose=options.verbose,
+                                           compresslevel=options.compression)
+
+                if os.path.isfile(destination):
+                    os.chmod(temporary, os.stat(destination).st_mode & 0o777)
+                # Python 2 has no os.replace.
+                replace = getattr(os, 'replace', os.rename)
+                replace(temporary, destination)
+            finally:
+                shutil.rmtree(staging)
 
         elif options.list:
             with RISCOSZipFile(zip_filename, 'r', default_filetype=options.default_filetype) as zh:
@@ -527,7 +554,7 @@ def main():
             sys.stderr.write("No action specified\n")
             sys.exit(1)
 
-    except IOError as exc:
+    except (IOError, OSError) as exc:
         # If the file doesn't exist, is inaccessible, or fails to read, we report as an IO error.
         sys.stderr.write("Failed: IO error: {}\n".format(exc))
         sys.exit(1)
