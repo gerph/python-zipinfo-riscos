@@ -293,9 +293,9 @@ class RISCOSZipFile(object):
 
         if fixed:
             units = units or ' '
-            filesize = '%4s%sbytes' % (value, units)
+            filesize = '{:>4}{}bytes'.format(value, units)
         else:
-            filesize = '%s%sbytes' % (value, units)
+            filesize = '{}{}bytes'.format(value, units)
 
         return filesize
 
@@ -479,13 +479,13 @@ def main():
                         help="Base directory for the reading or writing files")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('-c', '--create', action='store_true',
-                        help="Create a RISC OS zip archive, from files with NFS encoding")
+                      help="Create a RISC OS zip archive, from files with NFS encoding")
     mode.add_argument('-e', '--extract', action='store_true',
-                        help="Extract files from a RISC OS zip archive, to files with NFS encoding")
+                      help="Extract files from a RISC OS zip archive, to files with NFS encoding")
     mode.add_argument('-l', '--list', action='store_true',
-                        help="List the contents of a RISC OS zip archive")
+                      help="List the contents of a RISC OS zip archive")
     mode.add_argument('-t', '--settypes', action='store_true',
-                        help="Output *SetType commands to restore filetypes on an incorrectly extracted file")
+                      help="Output *SetType commands to restore filetypes on an incorrectly extracted file")
     parser.add_argument('zipfile',
                         help="Zip archive to create")
     parser.add_argument('content', nargs='*',

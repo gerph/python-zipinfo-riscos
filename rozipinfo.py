@@ -41,7 +41,7 @@ object, with the following extensions:
       * MimeMap may be queried before the internal extensions if this
         is implemented (see `filetype_from_extension` method).
       * Object types will be taken from the MS-DOS directory attribute, or
-        the existance of a trailing '/' on the filename.
+        the existence of a trailing '/' on the filename.
       * File attributes will be taken from the MS-DOS read-only attribute,
         and any unix attributes present in the upper 16bits of the external
         attributes.
@@ -61,8 +61,8 @@ How to use the `nfs_encoding` switch:
 
     * When reading an archive, commonly this should be enabled (the default),
       as this will use RISC OS extra field if present, and then fall back to
-      using the the NFS encoding information if present, before finally using
-      the inferrence from the filename and attributes.
+      using the NFS encoding information if present, before finally using
+      the inference from the filename and attributes.
 
     * When writing an archive, if the archive is intended for use on RISC OS,
       the `nfs_encoding` should be disabled. This will allow the RISC OS extra
@@ -433,6 +433,7 @@ class ZipInfoRISCOS(zipfile.ZipInfo):
         return '<{}(filename={!r}; RO: {})>'.format(self.__class__.__name__,
                                                     self.filename,
                                                     ro_detail)
+
     @property
     def filename(self):
         return self._filename

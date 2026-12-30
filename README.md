@@ -88,7 +88,7 @@ encoding.
     with RISCOSZipFile('ro-app.zip, 'r') as zh:
         zh.extractall(path='new-directory')
 
-Individual files can alco be extracted, but filenames are in RISC OS format:
+Individual files can also be extracted, but filenames are in RISC OS format:
 
     with RISCOSZipFile('ro-app.zip, 'r') as zh:
         zh.extractall(path='!MyApp')

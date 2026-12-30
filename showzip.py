@@ -39,6 +39,7 @@ def present_riscos(name):
     else:
         return "'" + value.decode('ascii') + "'"
 
+
 def riscos_type(value):
     return int(value, 16)
 
