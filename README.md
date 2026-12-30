@@ -104,7 +104,11 @@ Listing an archive:
 
 Creating an archive:
 
-    python -m rozipfile [--chdir <dir>] --create <archive> <files>*
+    python -m rozipfile [--chdir <dir>] --create <archive> <file> [<file> ...]
+
+Specify only one of `--create`, `--extract`, `--list` and `--settypes`. Creation
+requires at least one file or directory; invalid mode combinations and empty
+creation requests are rejected before opening the archive.
 
 Extracting an archive:
 
