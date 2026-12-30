@@ -116,6 +116,19 @@ class TestCommandLine(unittest.TestCase):
         with open(self.archive, 'rb') as fh:
             self.assertEqual(fh.read(), self.original)
 
+    def test_extract_keeps_relative_member_inside_destination(self):
+        archive = os.path.join(self.directory, 'relative.zip')
+        with zipfile.ZipFile(archive, 'w') as zh:
+            zh.writestr('a/../../up.txt', b'hello\n')
+        destination = os.path.join(self.directory, 'out')
+        rc, _, stderr = self.run_cli('--extract', '--chdir', destination, archive)
+        self.assertEqual(rc, 0, stderr)
+        extracted = os.path.join(destination, 'up.txt,fff')
+        self.assertTrue(os.path.isfile(extracted))
+        with open(extracted, 'rb') as fh:
+            self.assertEqual(fh.read(), b'hello\n')
+        self.assertFalse(os.path.exists(os.path.join(self.directory, 'up.txt,fff')))
+
     def test_extract_as_single_mode(self):
         destination = os.path.join(self.directory, 'extracted')
         rc, _, stderr = self.run_cli('--extract', '--chdir', destination, self.archive)

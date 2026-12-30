@@ -831,14 +831,19 @@ class ZipInfoRISCOS(zipfile.ZipInfo):
         if name.endswith(b'/.'):
             name = name[:-2]
 
-        # Leading relative paths are junk.
-        while name.startswith(b'../'):
-            name = name[3:]
-
-        # Internal relative paths can be processed
+        # Leading relative paths are junk. Removing an internal pair can leave a
+        # new leading ../, so repeat both steps until the name stops changing.
         while True:
-            (name, count) = cls.sanitise_unix_relative_re.subn(b'', name, count=1)
-            if count == 0:
+            previous = name
+            while name.startswith(b'../'):
+                name = name[3:]
+
+            # Internal relative paths can be processed
+            while True:
+                (name, count) = cls.sanitise_unix_relative_re.subn(b'', name, count=1)
+                if count == 0:
+                    break
+            if name == previous:
                 break
 
         # Bare directory specifications
