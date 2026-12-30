@@ -200,7 +200,8 @@ class ZipInfoRISCOS(zipfile.ZipInfo):
 
     Additional properties we add to the standard object:
         * `riscos_filename`:    Contains the filename, but in the form of a RISC OS filename
-        * `riscos_date_time`:   The broken down time (similar to date_time) but accurate to centiseconds
+        * `riscos_date_time`:   The broken down time (similar to date_time) with milliseconds on the end,
+                                accurate to centiseconds
         * `riscos_objtype`:     Object type if present, or synthesised if not present
         * `riscos_loadaddr`:    Load address if present, or synthesised if not present
         * `riscos_execaddr`:    Exec address if present, or synthesised if not present
@@ -985,7 +986,7 @@ class ZipInfoRISCOS(zipfile.ZipInfo):
     @property
     def riscos_date_time(self):
         """
-        Date and time tuple, with an extra entry for microseconds.
+        Date and time tuple, with an extra entry for milliseconds.
         """
         if self._riscos_date_time is not None:
             return self._riscos_date_time
@@ -997,17 +998,19 @@ class ZipInfoRISCOS(zipfile.ZipInfo):
                 return (dt.year, dt.month, dt.day,
                         dt.hour, dt.minute, dt.second, int(dt.microsecond / 1000))
 
-        # Fall back to the standard format, with fractional part for centiseconds
-        return tuple([int(x) for x in self.date_time] + [(self.date_time[5] * 100) % 100])
+        # Fall back to the standard format, with fractional part for milliseconds
+        return tuple([int(x) for x in self.date_time] + [int((self.date_time[5] * 1000) % 1000)])
 
     @riscos_date_time.setter
     def riscos_date_time(self, value):
-        # Convert timestamp from RISC OS format to format for zipfile
-        self._riscos_date_time = value
+        # The milliseconds may be omitted
+        value = tuple(value)
         if len(value) == 6:
-            self.date_time = tuple(value[0:5] + [value[5] + (value[6] / 100)])
-        else:
-            self.date_time = tuple(value[0:6])
+            value += (0,)
+        self._riscos_date_time = value
+
+        # The timestamp for zipfile only holds whole seconds
+        self.date_time = tuple(int(x) for x in value[0:6])
 
         # If they had load/exec set, we need to update it with the new timestamp.
         if self._riscos_loadaddr is not None or \

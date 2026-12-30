@@ -877,6 +877,52 @@ class Test60RISCOSProperties(BaseTestCase):
                          attr=ATTR_W)
 
 
+class Test61RISCOSDateTime(BaseTestCase):
+    """
+    Setting and reading riscos_date_time, whose last value is in milliseconds.
+    """
+
+    def test_001_set_without_milliseconds(self):
+        for value in (TESTDATE, list(TESTDATE)):
+            zi = rozipinfo.ZipInfoRISCOS()
+            zi.riscos_date_time = value
+            self.assertEqual(zi.date_time, TESTDATE)
+            self.checkRISCOS(zi,
+                             date_time=TESTDATE + (0,),
+                             loadexec=build_loadexec(LOADADDR_TESTDATE, EXECADDR_TESTDATE))
+
+    def test_002_set_with_milliseconds(self):
+        for value in (TESTDATE + (500,), list(TESTDATE) + [500]):
+            zi = rozipinfo.ZipInfoRISCOS()
+            zi.riscos_date_time = value
+            self.assertEqual(zi.date_time, TESTDATE)
+            self.checkRISCOS(zi,
+                             date_time=TESTDATE + (500,),
+                             loadexec=(LOADADDR_TESTDATE, EXECADDR_TESTDATE + 50))
+
+    def test_003_set_updates_loadexec(self):
+        # Load and exec addresses which are already set must follow the date
+        for value, centiseconds in ((TESTDATE, 0), (TESTDATE + (500,), 50)):
+            zi = rozipinfo.ZipInfoRISCOS()
+            zi.riscos_loadaddr = LOADADDR_BASEDATE
+            zi.riscos_execaddr = EXECADDR_BASEDATE
+            zi.riscos_date_time = value
+            self.checkRISCOS(zi, loadexec=(LOADADDR_TESTDATE, EXECADDR_TESTDATE + centiseconds))
+
+    def test_004_read_from_loadexec(self):
+        zi = rozipinfo.ZipInfoRISCOS()
+        zi.riscos_loadaddr = LOADADDR_TESTDATE
+        zi.riscos_execaddr = EXECADDR_TESTDATE + 50
+        self.checkRISCOS(zi, date_time=TESTDATE + (500,))
+
+    def test_005_read_from_fractional_date_time(self):
+        zi = rozipinfo.ZipInfoRISCOS()
+        zi.date_time = TESTDATE[:5] + (TESTDATE[5] + 0.5,)
+        self.checkRISCOS(zi,
+                         date_time=TESTDATE + (500,),
+                         loadexec=(LOADADDR_TESTDATE, EXECADDR_TESTDATE + 50))
+
+
 class Test80ExtraFieldReading(BaseTestCase):
     """
     Tests of the extra field - reading existing extra fields

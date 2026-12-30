@@ -22,7 +22,7 @@ It can be used standalone as a module to convert the standard `zipfile.ZipInfo` 
 
 * Supports reading RISC OS style file properties, synthesised if necessary:
     * `riscos_filename`: RISC OS format filename, a `bytes` object in the configured encoding
-    * `riscos_date_time`: tuple like `date_time`, but with centiseconds on the end
+    * `riscos_date_time`: tuple like `date_time`, but with milliseconds on the end
     * `riscos_objtype`: File or directory object type
     * `riscos_loadaddr`: Load address
     * `riscos_execaddr`: Exec address
