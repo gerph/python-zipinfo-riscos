@@ -417,18 +417,33 @@ class RISCOSZipFile(object):
             print("")
 
     def getinfo(self, name):
+        """
+        Find a member by its RISC OS name.
+
+        @param name:    name to find, as unicode or in the RISC OS encoding
+
+        @return: ZipInfoRISCOS for the member; KeyError is raised if there is none
+        """
+        if not isinstance(name, bytes):
+            try:
+                name = name.encode(self.cls_zipinfo.filename_encoding_name)
+            except UnicodeEncodeError:
+                raise KeyError(name)
         return self.namesdict()[name]
 
     def read(self, member):
-        if isinstance(member, str):
+        if isinstance(member, (bytes, type(u''))):
             zi = self.getinfo(member)
         else:
             zi = member
         return self.zh.read(zi)
 
     def extract(self, member, path=None, verbose=False):
-        if isinstance(member, (str, bytes)):
-            zi = self.getinfo(member)
+        if isinstance(member, (bytes, type(u''))):
+            try:
+                zi = self.getinfo(member)
+            except KeyError:
+                raise RISCOSZipFileError("Cannot extract {!r} as it is not in the archive".format(member))
         else:
             if isinstance(member, rozipinfo.ZipInfoRISCOS):
                 zi = member

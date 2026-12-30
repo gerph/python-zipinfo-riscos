@@ -175,12 +175,63 @@ class TestCommandLine(unittest.TestCase):
         with open(self.archive, 'rb') as fh:
             self.assertEqual(fh.read(), self.original)
 
+    def extracted_files(self, archive, *members):
+        """
+        Extract members by name, and return the exit code, stderr and the files made.
+        """
+        destination = os.path.join(self.directory, 'extracted')
+        rc, _, stderr = self.run_cli('--extract', '--chdir', destination, archive, *members)
+        files = []
+        for root, _, names in os.walk(destination):
+            files.extend(os.path.relpath(os.path.join(root, name), destination) for name in names)
+        return rc, stderr, sorted(files)
+
+    def test_extract_by_name(self):
+        archive = os.path.join(self.directory, 'names.zip')
+        with zipfile.ZipFile(archive, 'w') as zh:
+            for name in ('one', 'dir/two.txt', 'dir/three'):
+                zh.writestr(name, name.encode('ascii'))
+
+        # Names are in RISC OS format
+        rc, stderr, files = self.extracted_files(archive, 'one', 'dir.two/txt')
+        self.assertEqual(rc, 0, stderr)
+        self.assertEqual(files, ['dir/two.txt,fff', 'one'])
+
+    def test_extract_by_name_not_present(self):
+        for name in ('missing', u'\u20ac'.encode('utf-8') if sys.version_info.major == 2 else u'\u20ac'):
+            rc, stderr, files = self.extracted_files(self.archive, name)
+            self.assertEqual((rc, files), (1, []), stderr)
+            self.assertIn(b'is not in the archive', stderr)
+            self.assertNotIn(b'Traceback', stderr)
+
     def test_no_mode_still_rejected(self):
         rc, _, stderr = self.run_cli(self.archive)
         self.assertNotEqual(rc, 0)
         self.assertIn(b'No action specified', stderr)
         with open(self.archive, 'rb') as fh:
             self.assertEqual(fh.read(), self.original)
+
+
+class TestMemberNames(unittest.TestCase):
+    """
+    Looking up members by name, which may be unicode or in the RISC OS encoding.
+    """
+
+    def setUp(self):
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, 'w') as zh:
+            zh.writestr('dir/cafe.txt', b'plain')
+        self.zh = rozipfile.RISCOSZipFile(archive, 'r')
+        self.addCleanup(self.zh.close)
+
+    def test_lookup(self):
+        for name in (b'dir.cafe/txt', u'dir.cafe/txt'):
+            self.assertEqual(self.zh.getinfo(name).riscos_filename, b'dir.cafe/txt')
+            self.assertEqual(self.zh.read(name), b'plain')
+
+    def test_lookup_not_present(self):
+        for name in (b'missing', u'missing', u'\u20ac'):
+            self.assertRaises(KeyError, self.zh.getinfo, name)
 
 
 class TestInsideDirectory(unittest.TestCase):
