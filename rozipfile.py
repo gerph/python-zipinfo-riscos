@@ -421,6 +421,10 @@ class RISCOSZipFile(object):
             path = '.'
 
         filename = os.path.join(path, zi.filename)
+        destination = os.path.realpath(path)
+        target = os.path.realpath(filename)
+        if target != destination and not target.startswith(destination + os.sep):
+            raise ValueError("Refusing to extract '%s' outside the destination directory" % (zi.filename,))
         if verbose:
             self.verbose_object(zi)
         if zi.riscos_objtype == 2:

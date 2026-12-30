@@ -595,6 +595,12 @@ class Test23FilenameBadCharacters(BaseTestCase):
         self.assertEqual(zi.filename, 'this/mydir/../../myfile')
         self.assertEqual(zi.riscos_filename, b'myfile', 'Relative within path should be stripped')
 
+    def test_024_relative_after_internal_pair(self):
+        # Removing a/../ leaves a leading ../, which must also be stripped.
+        self.assertEqual(rozipinfo.ZipInfoRISCOS.sanitise_unix(b'a/../../up.txt'), b'up.txt')
+        zi = rozipinfo.ZipInfoRISCOS(filename='a/../../up.txt')
+        self.assertEqual(zi.riscos_filename, b'up/txt', 'A leading relative path left by an internal pair should be stripped')
+
 
 class Test40BaseProperties(BaseTestCase):
     """
